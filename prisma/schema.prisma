@@ -1,0 +1,71 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider      = "prisma-client-js"
+  output        = "../app/generated/prisma"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  SHOPKEEPER
+}
+
+enum ShopkeeperStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id           String           @id @default(auto()) @map("_id") @db.ObjectId
+  name         String
+  email        String           @unique
+  passwordHash String
+  role         Role             @default(SHOPKEEPER)
+  status       ShopkeeperStatus @default(PENDING)
+  createdAt    DateTime         @default(now())
+}
+
+model Product {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  name         String
+  price        Float
+  createdAt    DateTime @default(now())
+  shopkeeperId String   @db.ObjectId
+}
+
+model Customer {
+  id           String     @id @default(auto()) @map("_id") @db.ObjectId
+  name         String
+  phone        String?
+  createdAt    DateTime   @default(now())
+  purchases    Purchase[]
+  shopkeeperId String     @db.ObjectId
+}
+
+type PurchaseItem {
+  productId String @db.ObjectId
+  name      String
+  price     Float
+  quantity  Int
+}
+
+model Purchase {
+  id           String         @id @default(auto()) @map("_id") @db.ObjectId
+  customerId   String         @db.ObjectId
+  customer     Customer       @relation(fields: [customerId], references: [id])
+  items        PurchaseItem[]
+  totalAmount  Float
+  amountPaid   Float
+  createdAt    DateTime       @default(now())
+  shopkeeperId String         @db.ObjectId
+}
